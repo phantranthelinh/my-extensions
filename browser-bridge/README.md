@@ -7,6 +7,8 @@
 
 Let any AI agent drive **your real Chrome or Edge**, including the sites you are already signed in to. Claude Code, Codex and Antigravity use it through a skill and the `bridge call` command (or MCP), a harness running a local Ollama model through MCP, and anything else through a small local HTTP API. No third-party account needed.
 
+Part of [My Extensions](../README.md).
+
 ```text
 Agent ──bridge call / MCP / HTTP 127.0.0.1:9876──▶ bridge daemon (Go) ──WebSocket──▶ MV3 extension (TypeScript, WXT) ──CDP──▶ tab
 ```
