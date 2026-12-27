@@ -6,8 +6,6 @@ Các extension VSCode tự viết cho riêng mình. Mỗi thư mục là một e
 |---|---|---|
 | [claude-usage-bar](claude-usage-bar/) | Hiện mức dùng gói Claude (`S · D · W`) ở thanh trạng thái | [**⬇ Tải .vsix**](https://github.com/phantranthelinh/my-extensions/raw/main/claude-usage-bar/claude-usage-bar.vsix) |
 
-Repo đang riêng tư nên cần đăng nhập GitHub trên trình duyệt thì link mới tải được.
-
 ## Cài một extension
 
 1. Bấm **⬇ Tải .vsix** ở bảng trên.
