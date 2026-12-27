@@ -30,6 +30,8 @@ Needs Claude Code, signed in with a Claude plan.
 2. In the Extensions view, click `...` → **Install from VSIX...**
 3. Run **Developer: Reload Window**
 
+It does not update by itself. For a new version, download and install again.
+
 ## Settings
 
 - `claudeUsageBar.claudePath`: path to `claude.exe`, if it is not found by itself.
