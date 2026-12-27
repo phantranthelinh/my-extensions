@@ -1,6 +1,6 @@
 # My Extensions
 
-Small VSCode extensions I wrote for myself. One folder each.
+Small VSCode extensions by Alex Phan, written for my own use. One folder each.
 
 | Extension | What it does | Download |
 |---|---|---|

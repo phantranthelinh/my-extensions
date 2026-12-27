@@ -2,8 +2,11 @@
   "name": "claude-usage-bar",
   "displayName": "Claude Usage Bar",
   "description": "Claude plan usage (S, D, W) in the status bar, with almost no API calls.",
-  "publisher": "local",
-  "version": "0.2.3",
+  "publisher": "alex-phan",
+  "author": {
+    "name": "Alex Phan"
+  },
+  "version": "0.2.4",
   "icon": "icon.png",
   "private": true,
   "engines": {

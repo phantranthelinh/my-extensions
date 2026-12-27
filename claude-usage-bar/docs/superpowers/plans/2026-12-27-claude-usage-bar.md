@@ -1,6 +1,6 @@
 # Claude Usage Bar Implementation Plan
 
-> **Status:** implemented. Matches version 0.2.3. One check is still open: the host test has not run in a real VSCode window yet (Task 2).
+> **Status:** implemented. Matches version 0.2.4. One check is still open: the host test has not run in a real VSCode window yet (Task 2).
 
 **Goal:** Three VSCode status bar items showing `S 30%  D 1.2%  W 5.5%` of the Claude plan limits, with almost no API calls.
 
@@ -55,6 +55,7 @@
 - [x] 0.2.1: near-equal priorities, so other extensions' items no longer land between `D` and `W`; English UI and READMEs
 - [x] 0.2.2: tooltip in words with time left, error icon, spinner only on click, screen reader labels, README help for blue status bars
 - [x] 0.2.3: auto refresh also stops after three runs in a row that may have used tokens unnoticed; extension icon
+- [x] 0.2.4: author Alex Phan; publisher `local` became `alex-phan`, so the extension ID changed to `alex-phan.claude-usage-bar`
 
 ---
 
@@ -86,7 +87,7 @@ All times are ms since epoch. `MIN = 60000`, `REFRESH_MS = 15 * MIN`, `MAX_UNKNO
 
 ### `extension.js`
 
-- `package.json`: name `claude-usage-bar`, displayName `Claude Usage Bar`, publisher `local`, version `0.2.3`, icon `icon.png` (256×256), `private: true`, engine `^1.94.0`, main `./extension.js`, `extensionKind: ["ui"]`, activation `onStartupFinished`. Scripts: `test` (`node --test usage.test.js`) and `package` (writes `claude-usage-bar.vsix`).
+- `package.json`: name `claude-usage-bar`, displayName `Claude Usage Bar`, publisher `alex-phan`, author Alex Phan, version `0.2.4`, icon `icon.png` (256×256), `private: true`, engine `^1.94.0`, main `./extension.js`, `extensionKind: ["ui"]`, activation `onStartupFinished`. Scripts: `test` (`node --test usage.test.js`) and `package` (writes `claude-usage-bar.vsix`).
 - Command `claudeUsageBar.refresh` (title `Claude Usage Bar: Refresh`), run by clicking any item. Setting `claudeUsageBar.claudePath` (string, default empty, scope machine).
 - Items on the right side, left to right by priority: `claudeUsageBar.session` 99.123, `claudeUsageBar.daily` 99.122, `claudeUsageBar.weekly` 99.121.
 - Contributed colours, dark / light: `claudeUsageBar.daily` `#89D185` / `#2E7D32`, `claudeUsageBar.weekly` `#FF9E4A` / `#B84A00`; high contrast themes use the same pairs. With an error, all items use `disabledForeground`. `S` and `W` get `statusBarItem.warningBackground` or `statusBarItem.errorBackground` from their own `level`.

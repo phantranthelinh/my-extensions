@@ -1,6 +1,6 @@
 # Claude Usage Bar: thiết kế
 
-Ngày: 2026-12-27. Cỡ: nhỏ. Khớp với code bản 0.2.3.
+Ngày: 2026-12-27. Cỡ: nhỏ. Khớp với code bản 0.2.4.
 
 ## Mục đích
 
@@ -112,6 +112,7 @@ claude -p "/usage" --model haiku --max-turns 1 --no-session-persistence
 
 ## Phát hành
 
+- Tác giả: Alex Phan. Mã extension: `alex-phan.claude-usage-bar` (tới bản 0.2.3 là `local.claude-usage-bar`).
 - Nằm trong repo công khai `phantranthelinh/my-extensions`, mỗi extension một thư mục.
 - `npm run package` tạo `claude-usage-bar.vsix` ngay trong thư mục và được commit cùng code, nên link tải trong README luôn trỏ tới bản mới nhất trên `main`.
 - Cài bằng file `.vsix` tải về, hoặc bấm đúp `install.bat` ở gốc repo để cài mọi extension.

@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 
-const ID = 'local.claude-usage-bar';
+const ID = 'alex-phan.claude-usage-bar';
 const COMMAND = 'claudeUsageBar.refresh';
 const SHAPE = /^(?:\$\([\w~-]+\) )*(?:S \d+(?:\.\d)?% · )?D (?:\d+(?:\.\d)?%|–) · W (?:\d+(?:\.\d)?%|–)$/;
 

@@ -67,7 +67,7 @@ async function main() {
   ];
   const env = childEnv({
     HOST_TEST_REPORT: reportPath,
-    HOST_TEST_STORAGE: path.join(userData, 'User', 'globalStorage', 'local.claude-usage-bar'),
+    HOST_TEST_STORAGE: path.join(userData, 'User', 'globalStorage', 'alex-phan.claude-usage-bar'),
   });
 
   const started = Date.now();

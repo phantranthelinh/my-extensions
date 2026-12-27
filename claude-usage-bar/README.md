@@ -2,6 +2,8 @@
 
 Claude plan usage in the VSCode status bar: `S 30%  D 1.2%  W 5.5%`
 
+Made by Alex Phan.
+
 | | Meaning |
 |---|---|
 | `S` | 5-hour limit. Hidden when there is no active window |
