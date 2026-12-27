@@ -5,7 +5,7 @@ const childProcess = require('child_process');
 const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
-const { parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun, dayKey } = require('./usage');
+const { parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun, guard, dayKey } = require('./usage');
 
 const CHECK_MS = 60000;
 const RUN_TIMEOUT_MS = 30000;
@@ -19,7 +19,11 @@ const ARGS = [
 const COLORS = { D: 'claudeUsageBar.daily', W: 'claudeUsageBar.weekly' };
 const BACKGROUNDS = { warning: 'statusBarItem.warningBackground', critical: 'statusBarItem.errorBackground' };
 const SPOKEN = { S: 'Claude 5-hour limit used', D: 'Claude weekly limit used today', W: 'Claude weekly limit used' };
-const NO_STATUS = { lastAttemptAt: null, off: false, error: null };
+const OFF_REASONS = {
+  spent: 'the last run used plan tokens',
+  unknown: "several replies in a row couldn't be read, so they may have used plan tokens",
+};
+const NO_STATUS = { lastAttemptAt: null, off: null, unknownRuns: 0, error: null };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -146,6 +150,8 @@ async function activate(context) {
     }
   }
 
+  const offReason = () => OFF_REASONS[status.off] || OFF_REASONS.spent;
+
   function render() {
     if (disposed) return;
     const now = Date.now();
@@ -168,7 +174,7 @@ async function activate(context) {
       }
     }
     if (readProblem) lines.push(readProblem);
-    if (status.off) lines.push('Auto refresh is off: the last run used plan tokens.');
+    if (status.off) lines.push(`Auto refresh is off: ${offReason()}.`);
     if (error) lines.push(`Error: ${error}`);
     lines.push(`${usage ? `Updated ${formatWhen(usage.fetchedAt, now)} · ` : ''}Click to refresh`);
     tooltip = lines.join('\n');
@@ -264,8 +270,10 @@ async function activate(context) {
     });
   }
 
+  const neverStarted = (err) => String(err && err.syscall).startsWith('spawn');
+
   function describeFailure(err) {
-    if (err && (err.code === 'ENOENT' || err.code === 'EINVAL')) {
+    if (neverStarted(err)) {
       return "Can't run Claude Code. Set claudeUsageBar.claudePath to claude.exe.";
     }
     if (err && err.killed) return 'Claude Code took over 30 s and was stopped.';
@@ -276,7 +284,7 @@ async function activate(context) {
   async function fetchUsage() {
     const before = usage ? usage.fetchedAt : 0;
     const startedAt = Date.now();
-    await saveStatus({ lastAttemptAt: startedAt, off: false, error: status.error });
+    await saveStatus({ ...status, lastAttemptAt: startedAt });
     const { err, stdout } = await run(await findClaude());
     const result = readRun(stdout);
     mtime = null;
@@ -287,9 +295,10 @@ async function activate(context) {
     } else if (err || !result.ok) {
       error = describeFailure(err);
     } else if (!usage || (usage.fetchedAt <= before && Date.now() - usage.fetchedAt > RECENT_MS)) {
-      error = 'Claude Code returned no new figures.';
+      error = 'Claude Code returned no new figures (offline?).';
     }
-    await saveStatus({ lastAttemptAt: startedAt, off: result.spentTokens, error });
+    const verdict = neverStarted(err) ? {} : guard(status, result.spentTokens);
+    await saveStatus({ ...status, ...verdict, lastAttemptAt: startedAt, error });
   }
 
   async function waitForOtherWindow() {
@@ -389,7 +398,7 @@ async function activate(context) {
       if (status.off) {
         render();
         const choice = await vscode.window.showWarningMessage(
-          'The last refresh used plan tokens, so auto refresh is off. Retrying may use more.',
+          `Auto refresh is off: ${offReason()}. Retrying may use more.`,
           'Retry',
         );
         if (choice !== 'Retry') return;

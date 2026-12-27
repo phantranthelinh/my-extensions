@@ -199,8 +199,31 @@ test('readRun', () => {
   assert.deepEqual(run({ ...free, is_error: true }), { ok: false, spentTokens: false });
   assert.deepEqual(run([{ type: 'system' }, { ...free, num_turns: 3 }, free, { type: 'x' }]), { ok: true, spentTokens: false });
   for (const bad of ['', 'oops', 'null', '5', '"x"', '[]', '[null]', '[{"type":"system"}]', undefined]) {
-    assert.deepEqual(u.readRun(bad), { ok: false, spentTokens: false }, String(bad));
+    assert.deepEqual(u.readRun(bad), { ok: false, spentTokens: null }, String(bad));
   }
+});
+
+test('readRun: spentTokens is null when the reply does not say', () => {
+  const run = (o) => u.readRun(JSON.stringify(o));
+  assert.deepEqual(run({ type: 'result', is_error: false, result: 'x' }), { ok: true, spentTokens: null });
+  assert.deepEqual(run({ num_turns: 0 }), { ok: true, spentTokens: false });
+  assert.deepEqual(run({ total_cost_usd: 0.01 }), { ok: true, spentTokens: true });
+});
+
+test('guard: stops at once on spent tokens, after 3 unknown runs in a row otherwise', () => {
+  assert.equal(u.MAX_UNKNOWN_RUNS, 3);
+  const start = { off: null, unknownRuns: 0 };
+  assert.deepEqual(u.guard(start, true), { off: 'spent', unknownRuns: 0 });
+  const one = u.guard(start, null);
+  const two = u.guard(one, null);
+  assert.deepEqual(one, { off: null, unknownRuns: 1 });
+  assert.deepEqual(two, { off: null, unknownRuns: 2 });
+  assert.deepEqual(u.guard(two, null), { off: 'unknown', unknownRuns: 3 });
+  assert.deepEqual(u.guard(two, false), { off: null, unknownRuns: 0 }); // a clean run starts over
+  assert.deepEqual(u.guard({ off: 'unknown', unknownRuns: 3 }, null), { off: 'unknown', unknownRuns: 4 }); // Retry failed
+  assert.deepEqual(u.guard({ off: 'unknown', unknownRuns: 3 }, false), { off: null, unknownRuns: 0 }); // Retry worked
+  assert.deepEqual(u.guard({ off: 'spent', unknownRuns: 0 }, null), { off: 'spent', unknownRuns: 1 });
+  assert.deepEqual(u.guard({ off: false }, null), { off: null, unknownRuns: 1 }); // file written by 0.2.2
 });
 
 test('formatLeft: two largest units, never below a minute', () => {

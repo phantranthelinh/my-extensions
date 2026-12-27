@@ -1,6 +1,7 @@
 // Pure calculations: no fs, no vscode, no clock. All times are ms since epoch.
 const MIN = 60000;
 const REFRESH_MS = 15 * MIN;
+const MAX_UNKNOWN_RUNS = 3;
 
 function dayKey(ms) {
   const d = new Date(ms);
@@ -105,11 +106,21 @@ function readRun(stdout) {
   } catch {
     result = null;
   }
-  if (!result || typeof result !== 'object') return { ok: false, spentTokens: false };
+  if (!result || typeof result !== 'object') return { ok: false, spentTokens: null };
+  const counts = [result.num_turns, result.total_cost_usd].filter(Number.isFinite);
   return {
     ok: result.is_error !== true,
-    spentTokens: result.num_turns > 0 || result.total_cost_usd > 0,
+    spentTokens: counts.length ? counts.some((n) => n > 0) : null, // null: the reply does not say
   };
 }
 
-module.exports = { MIN, REFRESH_MS, dayKey, parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun };
+// Whether automatic refreshes stay on after a run. A run that may have used tokens
+// unnoticed is tolerated twice in a row, not three times.
+function guard({ off, unknownRuns }, spentTokens) {
+  if (spentTokens) return { off: 'spent', unknownRuns: 0 };
+  if (spentTokens === false) return { off: null, unknownRuns: 0 };
+  const runs = (unknownRuns || 0) + 1;
+  return { off: off || (runs >= MAX_UNKNOWN_RUNS ? 'unknown' : null), unknownRuns: runs };
+}
+
+module.exports = { MIN, REFRESH_MS, MAX_UNKNOWN_RUNS, dayKey, parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun, guard };

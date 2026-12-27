@@ -18,7 +18,7 @@ Claude plan usage in the VSCode status bar: `S 30%  D 1.2%  W 5.5%`
 - Runs Claude Code's `/usage` in the background when all three are true: the figure is over 15 minutes old, the window is focused, and Claude has run on this machine since the last reading. Also when `S` or `W` has just reset.
 - Usage from the web or phone shows up after a click.
 
-A refresh uses no tokens. If one ever does, auto refresh turns off and a warning icon appears; click and choose **Retry** to turn it back on.
+A refresh uses no tokens. If one ever does, or if three replies in a row can't be read, auto refresh turns off and a warning icon appears. Click and choose **Retry** to turn it back on.
 
 ## Install
 

@@ -124,7 +124,7 @@ async function run() {
     await check('status is not off and has no error', async () => {
       const status = api.getStatus();
       assert(status, 'getStatus() returned nothing');
-      assert(status.off !== true && !status.error, JSON.stringify(status));
+      assert(!status.off && !status.error, JSON.stringify(status));
       return JSON.stringify(status);
     });
 

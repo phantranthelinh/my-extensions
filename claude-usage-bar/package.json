@@ -3,7 +3,8 @@
   "displayName": "Claude Usage Bar",
   "description": "Claude plan usage (S, D, W) in the status bar, with almost no API calls.",
   "publisher": "local",
-  "version": "0.2.2",
+  "version": "0.2.3",
+  "icon": "icon.png",
   "private": true,
   "engines": {
     "vscode": "^1.94.0"
