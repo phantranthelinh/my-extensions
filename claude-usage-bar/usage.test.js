@@ -202,3 +202,20 @@ test('readRun', () => {
     assert.deepEqual(u.readRun(bad), { ok: false, spentTokens: false }, String(bad));
   }
 });
+
+test('formatLeft: two largest units, never below a minute', () => {
+  assert.equal(u.formatLeft(38 * HOUR + 25 * MIN), '1d 14h');
+  assert.equal(u.formatLeft(2 * DAY + 10 * MIN), '2d');
+  assert.equal(u.formatLeft(2 * HOUR + 10 * MIN), '2h 10m');
+  assert.equal(u.formatLeft(3 * HOUR), '3h');
+  assert.equal(u.formatLeft(5 * MIN + 30000), '5m');
+  assert.equal(u.formatLeft(20000), '1m');
+});
+
+test('formatWhen: time today, weekday within six days, else the date', () => {
+  assert.equal(u.formatWhen(at(27, 7, 5), NOW), '07:05');
+  assert.equal(u.formatWhen(at(29, 7), NOW), 'Tue 07:00');
+  assert.equal(u.formatWhen(at(26, 18), NOW), 'Sat 18:00');
+  assert.equal(u.formatWhen(new Date(2027, 0, 3, 7).getTime(), NOW), '3 Jan 07:00');
+  assert.equal(u.formatWhen(at(20, 7), NOW), '20 Dec 07:00');
+});

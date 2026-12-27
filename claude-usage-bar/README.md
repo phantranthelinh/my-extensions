@@ -1,37 +1,49 @@
 # Claude Usage Bar
 
-Xem nhanh mức dùng gói Claude ở góc phải thanh trạng thái: `S 30% · D 1.2% · W 5.5%`
+Claude plan usage in the VSCode status bar: `S 30%  D 1.2%  W 5.5%`
 
-| Chữ | Nghĩa |
+| | Meaning |
 |---|---|
-| `S` | Giới hạn 5 giờ. Ẩn khi không có phiên đang tính |
-| `D` | Hôm nay đã dùng bao nhiêu % của giới hạn tuần (tự tính từ `W`, về 0 lúc 0 giờ) |
-| `W` | Giới hạn tuần, mọi model |
+| `S` | 5-hour limit. Hidden when there is no active window |
+| `D` | Share of the weekly limit used today (worked out from `W`, back to 0 at midnight) |
+| `W` | Weekly limit, all models |
 
-`D` màu xanh lá, `W` màu cam. `S` hoặc `W` từ 75% thì mục đó có nền vàng, từ 90% nền đỏ. Đổi màu chữ bằng `claudeUsageBar.daily` và `claudeUsageBar.weekly` trong `workbench.colorCustomizations`. Rê chuột để xem giờ reset và lúc số được lấy.
+- **Click** to refresh now. **Hover** for reset times and the last update.
+- `D` is green, `W` is orange. `S` or `W` turns yellow from 75% and red from 90%.
+- Grey text with an error icon means the last refresh failed. Hover for the reason, click to try again.
 
-## Khi nào lấy số mới
+## When it refreshes
 
-- Mỗi 60 giây đọc lại `~/.claude.json` nếu file đổi (không gọi gì cả).
-- Tự nhờ Claude Code chạy `/usage` khi số cũ quá 15 phút, cửa sổ đang được focus và Claude trên máy này có chạy từ lần lấy trước. Ngoài ra, khi `S` hoặc `W` vừa qua giờ reset thì làm mới một lần.
-- **Bấm vào** để lấy ngay. Phần dùng trên web hay điện thoại hiện ra theo cách này.
+- Rereads `~/.claude.json` once a minute if the file changed. No network call.
+- Runs Claude Code's `/usage` in the background when all three are true: the figure is over 15 minutes old, the window is focused, and Claude has run on this machine since the last reading. Also when `S` or `W` has just reset.
+- Usage from the web or phone shows up after a click.
 
-Nếu một lần lấy số có tốn token, việc tự làm mới sẽ tắt và hiện biểu tượng cảnh báo. Bấm vào, chọn **Thử lại** nếu muốn chạy tiếp.
+A refresh uses no tokens. If one ever does, auto refresh turns off and a warning icon appears; click and choose **Retry** to turn it back on.
 
-## Cài đặt
+## Install
 
-Bấm đúp `install.bat` ở thư mục gốc, hoặc chạy trong thư mục này:
+Needs Claude Code, signed in with a Claude plan.
 
-```
-code --install-extension claude-usage-bar.vsix --force
-```
+1. [**⬇ Download .vsix**](https://github.com/phantranthelinh/my-extensions/raw/main/claude-usage-bar/claude-usage-bar.vsix)
+2. In the Extensions view, click `...` → **Install from VSIX...**
+3. Run **Developer: Reload Window**
 
-Rồi chạy **Developer: Reload Window**. Nếu không tìm thấy Claude Code, đặt đường dẫn `claude.exe` ở cài đặt `claudeUsageBar.claudePath`.
+## Settings
 
-Sau khi sửa code, tăng `version` trong `package.json`, chạy `npm test` rồi `npm run package` để đóng gói lại.
+- `claudeUsageBar.claudePath`: path to `claude.exe`, if it is not found by itself.
+- Colours: on a theme with a blue status bar (such as Dark+ or Light+), the green and orange are hard to read. Set your own in `settings.json`:
 
-## Lưu ý
+  ```json
+  "workbench.colorCustomizations": {
+    "claudeUsageBar.daily": "#FFFFFF",
+    "claudeUsageBar.weekly": "#FFFFFF"
+  }
+  ```
 
-Số được lấy từ mục `cachedUsageUtilization` trong `~/.claude.json` và lệnh `claude -p "/usage"`. Cả hai **không có trong tài liệu chính thức**, nên một bản cập nhật Claude Code có thể làm extension ngừng hoạt động. Extension không đọc token đăng nhập và không ghi vào file của Claude.
+## Development
 
-Máy cần có Claude Code đã đăng nhập bằng gói Claude.
+Raise `version` in `package.json`, then `npm test` and `npm run package`.
+
+## Note
+
+The figures come from `cachedUsageUtilization` in `~/.claude.json` and from `claude -p "/usage"`. Neither is officially documented, so a Claude Code update may break this extension. It never reads your login token and never writes to Claude's files.

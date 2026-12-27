@@ -1,9 +1,9 @@
 {
   "name": "claude-usage-bar",
   "displayName": "Claude Usage Bar",
-  "description": "Mức dùng gói Claude (S, D, W) ở thanh trạng thái, gần như không gọi API.",
+  "description": "Claude plan usage (S, D, W) in the status bar, with almost no API calls.",
   "publisher": "local",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "private": true,
   "engines": {
     "vscode": "^1.94.0"
@@ -19,7 +19,7 @@
     "commands": [
       {
         "command": "claudeUsageBar.refresh",
-        "title": "Claude Usage Bar: Lấy số mới"
+        "title": "Claude Usage Bar: Refresh"
       }
     ],
     "configuration": {
@@ -29,14 +29,14 @@
           "type": "string",
           "default": "",
           "scope": "machine",
-          "description": "Đường dẫn tới claude.exe. Để trống thì tìm ở ~/.local/bin rồi tới PATH."
+          "description": "Path to claude.exe. Leave empty to look in ~/.local/bin, then PATH."
         }
       }
     },
     "colors": [
       {
         "id": "claudeUsageBar.daily",
-        "description": "Màu chữ của D (hôm nay) trên thanh trạng thái.",
+        "description": "Text colour of D (today) in the status bar.",
         "defaults": {
           "dark": "#89D185",
           "light": "#2E7D32",
@@ -46,7 +46,7 @@
       },
       {
         "id": "claudeUsageBar.weekly",
-        "description": "Màu chữ của W (tuần) trên thanh trạng thái.",
+        "description": "Text colour of W (week) in the status bar.",
         "defaults": {
           "dark": "#FF9E4A",
           "light": "#B84A00",

@@ -1,31 +1,31 @@
 # My Extensions
 
-Các extension VSCode tự viết cho riêng mình. Mỗi thư mục là một extension.
+Small VSCode extensions I wrote for myself. One folder each.
 
-| Extension | Làm gì | Tải về |
+| Extension | What it does | Download |
 |---|---|---|
-| [claude-usage-bar](claude-usage-bar/) | Hiện mức dùng gói Claude (`S · D · W`) ở thanh trạng thái | [**⬇ Tải .vsix**](https://github.com/phantranthelinh/my-extensions/raw/main/claude-usage-bar/claude-usage-bar.vsix) |
+| [claude-usage-bar](claude-usage-bar/) | Claude plan usage (`S`, `D`, `W`) in the status bar | [**⬇ Download .vsix**](https://github.com/phantranthelinh/my-extensions/raw/main/claude-usage-bar/claude-usage-bar.vsix) |
 
-## Cài một extension
+## Install one
 
-1. Bấm **⬇ Tải .vsix** ở bảng trên.
-2. Trong VSCode, mở tab Extensions, bấm `...` ở góc trên, chọn **Install from VSIX...** rồi chọn file vừa tải.
-3. Chạy **Developer: Reload Window**.
+1. Click **⬇ Download .vsix** above.
+2. In VSCode's Extensions view, click `...` → **Install from VSIX...** and pick the file.
+3. Run **Developer: Reload Window**.
 
-VSCode không tự cập nhật extension cài kiểu này. Khi có bản mới, tải và cài lại.
+These don't update by themselves. For a new version, download and install again.
 
-## Cài tất cả
+## Install all
 
-1. Tải repo về (hoặc `git clone`).
-2. Bấm đúp `install.bat`. File này cài mọi `.vsix` trong các thư mục con. Máy cần có lệnh `code` trong `PATH`.
-3. Trong VSCode, chạy **Developer: Reload Window**.
+1. Clone or download this repo.
+2. Double-click `install.bat` (needs `code` in `PATH`).
+3. Run **Developer: Reload Window**.
 
-## Thêm extension mới
+## Add an extension
 
-1. Tạo một thư mục mới cạnh `claude-usage-bar`.
-2. Đóng gói ra file `.vsix` nằm ngay trong thư mục đó, đặt tên trùng tên thư mục. `install.bat` sẽ tự tìm thấy.
-3. Thêm một dòng vào bảng ở trên, với link tải:
+1. Create a folder next to `claude-usage-bar`.
+2. Package it to a `.vsix` in that folder, named after the folder. `install.bat` finds it.
+3. Add a row to the table, with this link:
 
    ```
-   https://github.com/phantranthelinh/my-extensions/raw/main/<tên>/<tên>.vsix
+   https://github.com/phantranthelinh/my-extensions/raw/main/<name>/<name>.vsix
    ```

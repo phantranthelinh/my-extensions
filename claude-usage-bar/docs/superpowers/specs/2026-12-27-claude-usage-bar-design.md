@@ -22,8 +22,9 @@ S 30% · D 1.2% · W 5.5%
 | `D` | Hôm nay đã dùng bao nhiêu % của giới hạn tuần | Tự tính từ `W` |
 | `W` | Giới hạn tuần, mọi model | `seven_day` |
 
-- `D` chữ xanh lá, `W` chữ cam, `S` màu thường. Mỗi mục trên thanh trạng thái chỉ có một màu chữ, nên đây là ba mục đứng cạnh nhau, không có dấu `·` ở giữa.
-- Bấm vào: lấy số mới ngay, có icon xoay trong lúc chờ.
+- `D` chữ xanh lá, `W` chữ cam, `S` màu thường. Mỗi mục trên thanh trạng thái chỉ có một màu chữ, nên đây là ba mục đứng cạnh nhau, không có dấu `·` ở giữa. Số ưu tiên của chúng sát nhau (99.123, 99.122, 99.121) để mục của extension khác không chen vào giữa.
+- Mọi chữ trên giao diện và README dùng tiếng Anh.
+- Bấm vào: lấy số mới ngay, có icon xoay trong lúc chờ. Tự làm mới thì không hiện icon, để các mục khác không bị đẩy qua lại.
 - Rê chuột: giờ reset của `S` và `W`, số được lấy lúc nào, `D` tính từ lúc nào.
 - `S` hoặc `W` từ 75% thì mục đó có nền vàng, từ 90% nền đỏ. Đây là ngưỡng Claude Code ghi trong file.
 
@@ -69,7 +70,7 @@ Trạng thái nằm trong một file JSON ở thư mục lưu trữ của extens
 
 ## Khi có lỗi
 
-- **Lệnh lỗi, mất mạng, hoặc số không mới hơn:** giữ số cũ, làm mờ, ghi lý do khi rê chuột.
+- **Lệnh lỗi, mất mạng, hoặc số không mới hơn:** giữ số cũ, làm mờ, thêm icon báo lỗi, ghi lý do khi rê chuột.
 - **Lệnh có tốn token** (`num_turns` hoặc `total_cost_usd` lớn hơn 0, ví dụ sau một bản cập nhật Claude Code): tắt tự làm mới, chỉ còn đọc file, hiện icon cảnh báo. Bấm vào sẽ hỏi trước khi thử lại.
 - **Không đọc được số trong file:** hiện `Claude –` và lý do khi rê chuột.
 

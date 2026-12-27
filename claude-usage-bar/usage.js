@@ -64,6 +64,28 @@ function level(window, now) {
   return window.pct >= 90 ? 'critical' : 'warning';
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// '1d 14h', '2h 10m', '5m'
+function formatLeft(ms) {
+  const total = Math.max(1, Math.floor(ms / MIN));
+  const d = Math.floor(total / 1440);
+  const h = Math.floor((total % 1440) / 60);
+  const m = total % 60;
+  const units = d ? [[d, 'd'], [h, 'h']] : [[h, 'h'], [m, 'm']];
+  return units.filter(([n]) => n > 0).map(([n, unit]) => n + unit).join(' ');
+}
+
+// '07:05' today, 'Tue 07:00' within six days, else '3 Jan 07:00'
+function formatWhen(ms, now) {
+  const d = new Date(ms);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (dayKey(ms) === dayKey(now)) return time;
+  const near = Math.abs(ms - now) < 6 * 1440 * MIN;
+  return `${near ? DAYS[d.getDay()] : `${d.getDate()} ${MONTHS[d.getMonth()]}`} ${time}`;
+}
+
 function needsRefresh({ now, usage, lastAttemptAt, focused, off }) {
   if (off || !focused) return 'no';
   if (lastAttemptAt !== null && lastAttemptAt <= now && now - lastAttemptAt < REFRESH_MS) return 'no';
@@ -90,4 +112,4 @@ function readRun(stdout) {
   };
 }
 
-module.exports = { MIN, REFRESH_MS, dayKey, parseUsage, advance, isLive, barParts, level, needsRefresh, readRun };
+module.exports = { MIN, REFRESH_MS, dayKey, parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun };

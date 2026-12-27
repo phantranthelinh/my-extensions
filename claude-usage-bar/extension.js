@@ -5,7 +5,7 @@ const childProcess = require('child_process');
 const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
-const { parseUsage, advance, isLive, barParts, level, needsRefresh, readRun, dayKey } = require('./usage');
+const { parseUsage, advance, isLive, barParts, level, formatLeft, formatWhen, needsRefresh, readRun, dayKey } = require('./usage');
 
 const CHECK_MS = 60000;
 const RUN_TIMEOUT_MS = 30000;
@@ -18,11 +18,12 @@ const ARGS = [
 ];
 const COLORS = { D: 'claudeUsageBar.daily', W: 'claudeUsageBar.weekly' };
 const BACKGROUNDS = { warning: 'statusBarItem.warningBackground', critical: 'statusBarItem.errorBackground' };
+const SPOKEN = { S: 'Claude 5-hour limit used', D: 'Claude weekly limit used today', W: 'Claude weekly limit used' };
 const NO_STATUS = { lastAttemptAt: null, off: false, error: null };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Ghi ra file tạm rồi đổi tên. Windows có thể từ chối đổi tên khi cửa sổ khác đang đọc.
+// Write to a temp file, then rename. Windows can refuse the rename while another window reads.
 async function writeJson(file, value) {
   const temp = `${file}.${process.pid}.tmp`;
   await fsp.mkdir(path.dirname(file), { recursive: true });
@@ -41,7 +42,7 @@ async function writeJson(file, value) {
   }
 }
 
-// null khi file chưa có hoặc bị hỏng; lỗi đọc khác thì ném ra để lần sau thử lại.
+// null when the file is missing or broken; other read errors throw, so the next check retries.
 async function readJson(file) {
   let text;
   try {
@@ -57,12 +58,6 @@ async function readJson(file) {
   }
 }
 
-function formatTime(ms) {
-  const d = new Date(ms);
-  const two = (n) => String(n).padStart(2, '0');
-  return `${two(d.getHours())}:${two(d.getMinutes())} ${two(d.getDate())}/${two(d.getMonth() + 1)}`;
-}
-
 async function activate(context) {
   const home = os.homedir();
   const claudeJson = path.join(home, '.claude.json');
@@ -76,8 +71,8 @@ async function activate(context) {
   let mtime = null;
   let readProblem = null;
   let status = { ...NO_STATUS };
-  let unsaved = null; // trạng thái chưa ghi được xuống đĩa, được ưu tiên hơn file
-  let busy = 0;
+  let unsaved = null; // status that could not be written to disk yet; wins over the file
+  let clicks = 0; // clicks still being served; automatic refreshes stay silent
   let disposed = false;
   let reading = Promise.resolve();
   let ticking = null;
@@ -85,7 +80,8 @@ async function activate(context) {
   let tooltip = '';
   let shown = [];
 
-  // Mỗi mục chỉ có một màu chữ, nên S, D, W là ba mục đứng cạnh nhau.
+  // An item has a single text colour, so S, D and W are three items. VSCode sorts items by
+  // priority; these are almost equal so that no other extension's item lands in between.
   const makeItem = (id, name, priority) => {
     const item = vscode.window.createStatusBarItem(`claudeUsageBar.${id}`, vscode.StatusBarAlignment.Right, priority);
     item.name = name;
@@ -93,9 +89,9 @@ async function activate(context) {
     return item;
   };
   const items = {
-    S: makeItem('session', 'Claude: S (5 giờ)', 102),
-    D: makeItem('daily', 'Claude: D (hôm nay)', 101),
-    W: makeItem('weekly', 'Claude: W (tuần)', 100),
+    S: makeItem('session', 'Claude: S (5-hour)', 99.123),
+    D: makeItem('daily', 'Claude: D (today)', 99.122),
+    W: makeItem('weekly', 'Claude: W (week)', 99.121),
   };
 
   async function readUsageFile() {
@@ -105,10 +101,10 @@ async function activate(context) {
       const next = parseUsage(JSON.parse(await fsp.readFile(claudeJson, 'utf8')));
       mtime = mtimeMs;
       usage = next;
-      readProblem = next ? null : 'Trong ~/.claude.json chưa có số mức dùng.';
+      readProblem = next ? null : 'No usage data in ~/.claude.json yet.';
     } catch (err) {
       mtime = null;
-      readProblem = `Chưa đọc được ~/.claude.json (${err.code || 'file đang ghi dở'}).`;
+      readProblem = `Can't read ~/.claude.json (${err.code || 'being written'}).`;
       return;
     }
     if (!usage) return;
@@ -122,7 +118,7 @@ async function activate(context) {
     }
   }
 
-  // Mỗi lúc chỉ một lần đọc, để số cũ không đè lên số mới.
+  // One read at a time, so an old figure never overwrites a new one.
   function reload() {
     reading = reading.then(readUsageFile);
     return reading;
@@ -136,7 +132,7 @@ async function activate(context) {
     try {
       status = { ...NO_STATUS, ...(await readJson(statusFile)) };
     } catch {
-      // đọc tạm thời không được: giữ trạng thái đang có
+      // not readable right now: keep the current status
     }
   }
 
@@ -154,32 +150,37 @@ async function activate(context) {
     if (disposed) return;
     const now = Date.now();
     const parts = barParts(usage, daily, now);
-    // Số được lấy sau lần chạy lỗi thì lỗi đó không còn đúng nữa.
+    // A figure taken after the failed run makes that error outdated.
     const error = status.error && !(usage && usage.fetchedAt >= status.lastAttemptAt) ? status.error : null;
 
     const lines = [];
+    const value = (key) => parts[key].slice(2); // 'W 7%' -> '7%'
     if (usage) {
-      const reset = (w) => (w.resetsAt ? ` · reset lúc ${formatTime(w.resetsAt)}` : '');
-      if (parts.S) lines.push(`${parts.S}${reset(usage.session)}`);
-      if (isLive(usage.week, now)) lines.push(`${parts.W}${reset(usage.week)}`);
-      else lines.push('W: chưa có số của tuần này');
+      const reset = (w) => (w.resetsAt
+        ? ` · resets in ${formatLeft(w.resetsAt - now)} (${formatWhen(w.resetsAt, now)})` : '');
+      if (parts.S) lines.push(`5-hour ${value('S')}${reset(usage.session)}`);
+      if (isLive(usage.week, now)) lines.push(`Week ${value('W')}${reset(usage.week)}`);
+      else lines.push('Week: no reading yet');
       if (daily) {
         lines.push(daily.day === dayKey(now)
-          ? `${parts.D} · tính từ ${formatTime(daily.since)}`
-          : `${parts.D} · hôm nay chưa có số mới`);
+          ? `Today ${value('D')} · since ${formatWhen(daily.since, now)}`
+          : 'Today: no reading yet');
       }
-      lines.push(`Số lấy lúc ${formatTime(usage.fetchedAt)}`);
     }
     if (readProblem) lines.push(readProblem);
-    if (status.off) lines.push('Đã tắt tự làm mới vì lần chạy trước có tốn token.');
-    if (error) lines.push(`Lỗi: ${error}`);
-    lines.push('Bấm để lấy số mới');
+    if (status.off) lines.push('Auto refresh is off: the last run used plan tokens.');
+    if (error) lines.push(`Error: ${error}`);
+    lines.push(`${usage ? `Updated ${formatWhen(usage.fetchedAt, now)} · ` : ''}Click to refresh`);
     tooltip = lines.join('\n');
 
-    // Icon chỉ nằm ở mục đầu tiên đang hiện.
-    let icons = `${busy ? '$(sync~spin) ' : ''}${status.off ? '$(warning) ' : ''}`;
+    // One icon at most, on the first visible item.
+    let icon = '';
+    if (clicks) icon = '$(sync~spin) ';
+    else if (status.off) icon = '$(warning) ';
+    else if (error) icon = '$(error) ';
     const texts = parts || { S: null, D: null, W: 'Claude –' };
     const severity = { S: level(usage && usage.session, now), D: 'normal', W: level(usage && usage.week, now) };
+    const problem = status.off ? ', auto refresh is off' : error ? ', last refresh failed' : '';
     shown = [];
     for (const key of ['S', 'D', 'W']) {
       const item = items[key];
@@ -187,10 +188,12 @@ async function activate(context) {
         item.hide();
         continue;
       }
-      item.text = icons + texts[key];
-      icons = '';
+      item.text = icon + texts[key];
+      icon = '';
       item.tooltip = tooltip;
-      // Có nền vàng/đỏ thì VSCode tự chọn màu chữ cho dễ đọc.
+      const reading = parts && value(key) !== '–' ? value(key) : 'no reading';
+      item.accessibilityInformation = { label: `${SPOKEN[key]}: ${reading}${problem}`, role: 'button' };
+      // On a yellow or red background VSCode picks a readable text colour itself.
       item.backgroundColor = BACKGROUNDS[severity[key]] && new vscode.ThemeColor(BACKGROUNDS[severity[key]]);
       const color = error ? 'disabledForeground' : COLORS[key];
       item.color = color && new vscode.ThemeColor(color);
@@ -207,7 +210,7 @@ async function activate(context) {
     }
   }
 
-  // Trả về mã của khóa, hoặc null khi cửa sổ khác đang giữ.
+  // Returns the lock's token, or null while another window holds it.
   async function takeLock() {
     const token = `${process.pid}-${Date.now()}-${Math.random()}`;
     await fsp.mkdir(dir, { recursive: true });
@@ -230,7 +233,7 @@ async function activate(context) {
     try {
       if ((await fsp.readFile(lockFile, 'utf8')) === token) await fsp.rm(lockFile, { force: true });
     } catch {
-      // khóa bỏ lại sẽ hết hạn sau 60 giây
+      // a lock left behind expires after 60 seconds
     }
   }
 
@@ -263,56 +266,44 @@ async function activate(context) {
 
   function describeFailure(err) {
     if (err && (err.code === 'ENOENT' || err.code === 'EINVAL')) {
-      return 'Không chạy được Claude Code. Đặt đường dẫn claude.exe ở cài đặt claudeUsageBar.claudePath.';
+      return "Can't run Claude Code. Set claudeUsageBar.claudePath to claude.exe.";
     }
-    if (err && err.killed) return 'Claude Code chạy quá 30 giây nên đã bị dừng.';
-    return 'Lệnh lấy số bị lỗi (mất mạng hoặc chưa đăng nhập?).';
+    if (err && err.killed) return 'Claude Code took over 30 s and was stopped.';
+    return 'Refresh failed (offline or signed out?).';
   }
 
-  // Chạy claude một lần. Chỉ gọi khi đang giữ khóa.
+  // Runs claude once. Call only while holding the lock.
   async function fetchUsage() {
     const before = usage ? usage.fetchedAt : 0;
     const startedAt = Date.now();
     await saveStatus({ lastAttemptAt: startedAt, off: false, error: status.error });
-    busy++;
-    render();
-    try {
-      const { err, stdout } = await run(await findClaude());
-      const result = readRun(stdout);
-      mtime = null;
-      await reload();
-      let error = null;
-      if (result.spentTokens) {
-        error = 'Lệnh /usage đã bị gửi tới model.';
-      } else if (err || !result.ok) {
-        error = describeFailure(err);
-      } else if (!usage || (usage.fetchedAt <= before && Date.now() - usage.fetchedAt > RECENT_MS)) {
-        error = 'Claude Code chạy xong nhưng không có số mới.';
-      }
-      await saveStatus({ lastAttemptAt: startedAt, off: result.spentTokens, error });
-    } finally {
-      busy--;
+    const { err, stdout } = await run(await findClaude());
+    const result = readRun(stdout);
+    mtime = null;
+    await reload();
+    let error = null;
+    if (result.spentTokens) {
+      error = '/usage was sent to the model.';
+    } else if (err || !result.ok) {
+      error = describeFailure(err);
+    } else if (!usage || (usage.fetchedAt <= before && Date.now() - usage.fetchedAt > RECENT_MS)) {
+      error = 'Claude Code returned no new figures.';
     }
+    await saveStatus({ lastAttemptAt: startedAt, off: result.spentTokens, error });
   }
 
   async function waitForOtherWindow() {
-    busy++;
-    render();
-    try {
-      const until = Date.now() + LOCK_WAIT_MS;
-      while (Date.now() < until) {
-        const age = await lockAge();
-        if (age === null || age > LOCK_STALE_MS) break;
-        await sleep(500);
-      }
-      await reload();
-      await readStatus();
-    } finally {
-      busy--;
+    const until = Date.now() + LOCK_WAIT_MS;
+    while (Date.now() < until) {
+      const age = await lockAge();
+      if (age === null || age > LOCK_STALE_MS) break;
+      await sleep(500);
     }
+    await reload();
+    await readStatus();
   }
 
-  // Trả về true khi đã chạy claude (hoặc đã chờ cửa sổ khác chạy).
+  // Returns true once claude has run, here or in the window we waited for.
   async function attempt(manual, retryWhenOff) {
     const token = await takeLock();
     if (!token) {
@@ -354,7 +345,7 @@ async function activate(context) {
     });
   }
 
-  // Claude trên máy này có chạy kể từ lần lấy số trước không.
+  // Has Claude run on this machine since the last reading?
   async function activeSince(time) {
     const projects = path.join(home, '.claude', 'projects');
     const list = (folder) => fsp.readdir(folder).catch(() => []);
@@ -390,7 +381,7 @@ async function activate(context) {
     return ticking;
   }
 
-  // Bấm vào: lấy số ngay, bất kể số cũ hay mới.
+  // Click: refresh now, whatever the figure's age.
   async function refresh() {
     try {
       await readStatus();
@@ -398,22 +389,22 @@ async function activate(context) {
       if (status.off) {
         render();
         const choice = await vscode.window.showWarningMessage(
-          'Lần lấy số trước đã tốn token của gói, nên việc tự làm mới đang tắt. Thử lại có thể tốn thêm token.',
-          'Thử lại',
+          'The last refresh used plan tokens, so auto refresh is off. Retrying may use more.',
+          'Retry',
         );
-        if (choice !== 'Thử lại') return;
+        if (choice !== 'Retry') return;
         retryWhenOff = true;
       }
-      busy++; // xoay ngay khi bấm, không đợi đọc file và lấy khóa
+      clicks++; // spin at once, before reading files and taking the lock
       render();
       try {
-        // Đang có lần chạy dở trong cửa sổ này thì đợi nó; nó không chạy gì thì mới chạy tiếp.
+        // If this window is already refreshing, wait for it; run only if it ended up doing nothing.
         while (running) {
           if (await running) return;
         }
         await startAttempt(true, retryWhenOff);
       } finally {
-        busy--;
+        clicks--;
         render();
       }
     } catch (err) {
@@ -439,7 +430,7 @@ async function activate(context) {
   await reload();
   await readStatus();
   render();
-  tick(); // không đợi: lần chạy claude có thể mất vài giây
+  tick(); // not awaited: running claude can take a few seconds
 
   return {
     refresh,
