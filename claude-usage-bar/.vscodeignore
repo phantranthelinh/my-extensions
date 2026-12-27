@@ -1,0 +1,5 @@
+docs/**
+test-host/**
+**/*.test.js
+.vscode-test/**
+**/*.vsix

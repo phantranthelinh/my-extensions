@@ -1,0 +1,63 @@
+{
+  "name": "claude-usage-bar",
+  "displayName": "Claude Usage Bar",
+  "description": "Mức dùng gói Claude (S, D, W) ở thanh trạng thái, gần như không gọi API.",
+  "publisher": "local",
+  "version": "0.2.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.94.0"
+  },
+  "main": "./extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeUsageBar.refresh",
+        "title": "Claude Usage Bar: Lấy số mới"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Usage Bar",
+      "properties": {
+        "claudeUsageBar.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Đường dẫn tới claude.exe. Để trống thì tìm ở ~/.local/bin rồi tới PATH."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "claudeUsageBar.daily",
+        "description": "Màu chữ của D (hôm nay) trên thanh trạng thái.",
+        "defaults": {
+          "dark": "#89D185",
+          "light": "#2E7D32",
+          "highContrast": "#89D185",
+          "highContrastLight": "#2E7D32"
+        }
+      },
+      {
+        "id": "claudeUsageBar.weekly",
+        "description": "Màu chữ của W (tuần) trên thanh trạng thái.",
+        "defaults": {
+          "dark": "#FF9E4A",
+          "light": "#B84A00",
+          "highContrast": "#FF9E4A",
+          "highContrastLight": "#B84A00"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test usage.test.js",
+    "package": "npx --yes @vscode/vsce package --skip-license --allow-missing-repository --out claude-usage-bar.vsix"
+  }
+}
