@@ -4,7 +4,7 @@
     Installs browser-bridge for the current user: the bridge daemon and the Chrome extension.
 
 .DESCRIPTION
-    irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1 | iex
+    irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1 | iex
 
     Run with -Help for the options. Design: docs/superpowers/specs/2026-10-06-installer-design.md
 
@@ -29,7 +29,7 @@ $ProgressPreference = 'SilentlyContinue'
 # Windows PowerShell 5.1 may not offer TLS 1.2 by default, and GitHub requires it.
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-$Repo = 'phantranthelinh/browser-bridge'
+$Repo = 'phantranthelinh/my-extensions'
 $ReleasesUrl = "https://github.com/$Repo/releases"
 $BridgeHome = if ($env:BRIDGE_HOME) { $env:BRIDGE_HOME } else { Join-Path $env:USERPROFILE '.browser-bridge' }
 $BinDir = Join-Path $BridgeHome 'bin'
@@ -68,7 +68,7 @@ Environment
 
 function Get-Source {
     if ($env:BRIDGE_INSTALL_BASE) { return $env:BRIDGE_INSTALL_BASE.TrimEnd('/', '\') }
-    if ($env:BRIDGE_VERSION) { return "$ReleasesUrl/download/v$($env:BRIDGE_VERSION.TrimStart('v'))" }
+    if ($env:BRIDGE_VERSION) { return "$ReleasesUrl/download/browser-bridge-v$($env:BRIDGE_VERSION.TrimStart('v'))" }
     return "$ReleasesUrl/latest/download"
 }
 

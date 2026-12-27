@@ -1,13 +1,17 @@
-# Builds, tests and publishes a release when a version tag (v0.1.0, ...) is pushed.
-# Design: docs/superpowers/specs/2026-10-06-installer-design.md §5
-name: release
+# Builds, tests and publishes a browser-bridge release when a version tag (browser-bridge-v0.1.0, ...)
+# is pushed. Design: browser-bridge/docs/superpowers/specs/2026-10-06-installer-design.md §5
+name: browser-bridge release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['browser-bridge-v*']
 
 permissions:
   contents: write
+
+defaults:
+  run:
+    working-directory: browser-bridge
 
 jobs:
   release:
@@ -18,16 +22,16 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: daemon/go.mod
-          cache-dependency-path: daemon/go.sum
+          go-version-file: browser-bridge/daemon/go.mod
+          cache-dependency-path: browser-bridge/daemon/go.sum
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            extension/package-lock.json
-            e2e/package-lock.json
+            browser-bridge/extension/package-lock.json
+            browser-bridge/e2e/package-lock.json
 
       - name: Check the tag against the daemon and extension versions
         shell: pwsh
@@ -68,6 +72,7 @@ jobs:
         shell: pwsh
         run: ./install/test-install.ps1 -Artifacts dist -Shell pwsh
 
+      # The install command downloads from releases/latest, so this must stay the repo's latest release.
       - name: Publish the release
         shell: bash
         env:
@@ -75,13 +80,13 @@ jobs:
         run: >
           gh release create "$GITHUB_REF_NAME"
           dist/install.ps1 dist/bridge-windows-amd64.exe dist/browser-bridge-extension.zip
-          --title "$GITHUB_REF_NAME" --generate-notes
+          --title "$GITHUB_REF_NAME" --generate-notes --latest
 
       - name: Install from the published release
         shell: powershell
         run: |
           $env:BRIDGE_HOME = Join-Path $env:RUNNER_TEMP 'bridge-smoke'
-          $env:BRIDGE_VERSION = $env:GITHUB_REF_NAME.TrimStart('v')
+          $env:BRIDGE_VERSION = $env:GITHUB_REF_NAME -replace '^browser-bridge-v', ''
           $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/install.ps1"
           # The new release's files can take a few seconds to become downloadable.
           $installer = $null

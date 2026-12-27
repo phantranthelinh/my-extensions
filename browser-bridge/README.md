@@ -1,7 +1,7 @@
 # browser-bridge
 
-[![Release](https://img.shields.io/github/v/release/phantranthelinh/browser-bridge)](https://github.com/phantranthelinh/browser-bridge/releases/latest)
-[![Release workflow](https://github.com/phantranthelinh/browser-bridge/actions/workflows/release.yml/badge.svg)](https://github.com/phantranthelinh/browser-bridge/actions/workflows/release.yml)
+[![Release](https://img.shields.io/github/v/release/phantranthelinh/my-extensions?filter=browser-bridge-v*)](https://github.com/phantranthelinh/my-extensions/releases/latest)
+[![Release workflow](https://github.com/phantranthelinh/my-extensions/actions/workflows/browser-bridge-release.yml/badge.svg)](https://github.com/phantranthelinh/my-extensions/actions/workflows/browser-bridge-release.yml)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -63,7 +63,7 @@ Agent ──bridge call / MCP / HTTP 127.0.0.1:9876──▶ bridge daemon (Go) 
 **1. Run this in PowerShell** (no admin rights needed):
 
 ```powershell
-irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1 | iex
+irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1 | iex
 ```
 
 This downloads `bridge.exe` and the extension into `%USERPROFILE%\.browser-bridge\`, adds `bridge` to your user `PATH`, asks which of the agents on the machine (Claude Code, Codex, Antigravity) get the browser-bridge skill, and starts the daemon. An update refreshes the skill where it already is, without asking again.
@@ -86,8 +86,8 @@ The installer waits up to 3 minutes and reports when the extension connects. The
 | Pin a version | Set `$env:BRIDGE_VERSION = '0.1.0'` before running the install command |
 | Pick the agents without being asked | Add `-Agents claude,codex,antigravity` (any of them), passed the way the uninstall command below passes `-Uninstall` |
 | Skip the agent skill | Add `-NoSkill` |
-| Show all options | `iex "& { $(irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1) } -Help"` |
-| Uninstall | `iex "& { $(irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1) } -Uninstall"`, then **Remove** the extension in `chrome://extensions` |
+| Show all options | `iex "& { $(irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1) } -Help"` |
+| Uninstall | `iex "& { $(irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1) } -Uninstall"`, then **Remove** the extension in `chrome://extensions` |
 
 > [!IMPORTANT]
 > `irm … | iex` runs a script downloaded from GitHub with your permissions. Read [`install/install.ps1`](install/install.ps1) first if you prefer.
@@ -298,6 +298,8 @@ Make sure the extension is loaded from `%USERPROFILE%\.browser-bridge\extension`
 
 ## Development
 
+Run every command from this folder (`browser-bridge/`).
+
 Requirements: Go (version in [`daemon/go.mod`](daemon/go.mod)), Node.js 22, Chrome or Edge.
 
 | Task | Command |
@@ -319,9 +321,9 @@ Actions are defined **once**, as Go structs in `daemon/internal/protocol`. `sche
 
 1. Set the same version in `daemon/internal/protocol/protocol.go` (`Version`) and `extension/package.json` (`version`).
 2. In [`CHANGELOG.md`](CHANGELOG.md), turn `[Unreleased]` into the new version with today's date, start an empty `[Unreleased]`, update the compare links at the bottom, and commit.
-3. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. Tag and push: `git tag browser-bridge-v0.2.0 && git push origin browser-bridge-v0.2.0`.
 
-The [`release.yml`](.github/workflows/release.yml) workflow checks the versions, runs every test, builds the release, tries the installer on Windows PowerShell 5.1 and PowerShell 7, publishes the GitHub Release, and then installs from that release as a final check.
+The [`browser-bridge-release.yml`](../.github/workflows/browser-bridge-release.yml) workflow checks the versions, runs every test, builds the release, tries the installer on Windows PowerShell 5.1 and PowerShell 7, publishes the GitHub Release, and then installs from that release as a final check.
 
 ## Project layout
 

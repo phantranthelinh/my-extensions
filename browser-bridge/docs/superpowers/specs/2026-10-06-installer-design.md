@@ -9,7 +9,7 @@
 Install browser-bridge on someone else's Windows machine with a single command, the way Kimi WebBridge does:
 
 ```powershell
-irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1 | iex
+irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1 | iex
 ```
 
 This command installs the daemon and the extension; the user only has to Load unpacked the extension **once**.
@@ -44,7 +44,7 @@ Re-running the install command while the daemon is running updates it without er
 
 ## 2. Release files
 
-Each GitHub Release `vX.Y.Z` has exactly 3 files with fixed names so that the URL `releases/latest/download/<name>` is always valid:
+Each GitHub Release `browser-bridge-vX.Y.Z` has exactly 3 files with fixed names so that the URL `releases/latest/download/<name>` is always valid:
 
 | File | Contents |
 |---|---|
@@ -57,12 +57,12 @@ Each GitHub Release `vX.Y.Z` has exactly 3 files with fixed names so that the UR
 ### 3.1 Invocation
 
 ```powershell
-irm https://github.com/phantranthelinh/browser-bridge/releases/latest/download/install.ps1 | iex   # latest version
+irm https://github.com/phantranthelinh/my-extensions/releases/latest/download/install.ps1 | iex   # latest version
 $env:BRIDGE_VERSION = '0.1.0'; irm <url>/install.ps1 | iex                                        # pin a version
 iex "& { $(irm <url>/install.ps1) } -Uninstall"                                                   # uninstall
 ```
 
-`<url>` is `https://github.com/phantranthelinh/browser-bridge/releases/latest/download`.
+`<url>` is `https://github.com/phantranthelinh/my-extensions/releases/latest/download`.
 
 | Flag | Meaning |
 |---|---|
@@ -83,7 +83,7 @@ No admin rights are needed. The script enables TLS 1.2 for Windows PowerShell 5.
 
 ### 3.2 Install steps
 
-Download source: `BRIDGE_INSTALL_BASE` if set; otherwise `https://github.com/phantranthelinh/browser-bridge/releases/download/v<BRIDGE_VERSION>` when a version is pinned, and `…/releases/latest/download` in all other cases.
+Download source: `BRIDGE_INSTALL_BASE` if set; otherwise `https://github.com/phantranthelinh/my-extensions/releases/download/browser-bridge-v<BRIDGE_VERSION>` when a version is pinned, and `…/releases/latest/download` in all other cases.
 
 1. If `bin\bridge.exe` already exists: run `bridge stop`. Windows locks a running `.exe` file, so without stopping first a reinstall would fail at step 2.
 2. Download `bridge-windows-amd64.exe` to a temp file (retry 3 times, 5 seconds apart), then move it to `bin\bridge.exe`.
@@ -131,13 +131,13 @@ On the daemon side, add `POST /shutdown` (base spec §4) and the `pid` field in 
 
 The version lives in two places: `protocol.Version` (`daemon/internal/protocol/protocol.go`) and `version` in `extension/package.json`. To cut a new release:
 1. Edit both, commit.
-2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+2. `git tag browser-bridge-vX.Y.Z && git push origin browser-bridge-vX.Y.Z`.
 
 The workflow refuses to build when the tag, Go and `package.json` are not all the same version.
 
-### 5.2 Workflow `.github/workflows/release.yml`
+### 5.2 Workflow `.github/workflows/browser-bridge-release.yml`
 
-Runs on a push of a tag `v*`, on `windows-latest`, with `contents: write` permission.
+Runs on a push of a tag `browser-bridge-v*`, on `windows-latest`, with `contents: write` permission.
 
 1. **Check the version** (§5.1).
 2. **Test:**
@@ -146,8 +146,8 @@ Runs on a push of a tag `v*`, on `windows-latest`, with `contents: write` permis
    - E2E: `npm ci`, `npx playwright install chromium`, `npm test`.
 3. **Build into `dist/`** exactly the 3 files in §2.
 4. **Test the install script** on `dist/` (§5.3), running it with both `powershell.exe` (5.1) and `pwsh` (7).
-5. **Publish:** `gh release create vX.Y.Z dist/* --title vX.Y.Z --generate-notes`.
-6. **Post-publish smoke test:** run the exact install command from GitHub (`irm …/releases/download/vX.Y.Z/install.ps1 | iex` with `BRIDGE_VERSION`), into a temp `BRIDGE_HOME`, with `-NoPath -NoWait`. Check that `bridge version` matches the tag, then `-Uninstall`.
+5. **Publish:** `gh release create browser-bridge-vX.Y.Z dist/* --title browser-bridge-vX.Y.Z --generate-notes --latest`.
+6. **Post-publish smoke test:** run the exact install command from GitHub (`irm …/releases/download/browser-bridge-vX.Y.Z/install.ps1 | iex` with `BRIDGE_VERSION`), into a temp `BRIDGE_HOME`, with `-NoPath -NoWait`. Check that `bridge version` matches the tag, then `-Uninstall`.
 
 ### 5.3 Install script tests
 
@@ -181,6 +181,6 @@ Rewrite `README.md` for the recipient:
 1. Daemon: `pid` in `/status`, `POST /shutdown`.
 2. CLI: `start`, `stop`, `restart`, `status`.
 3. `install/install.ps1` and `install/test-install.ps1`, tested on a dev machine with a hand-built `dist/`.
-4. `.github/workflows/release.yml`.
+4. `.github/workflows/browser-bridge-release.yml`.
 5. README.
 6. Cut a real `v0.1.0` release and try the install command on a machine (or Windows user) that has never installed it.
